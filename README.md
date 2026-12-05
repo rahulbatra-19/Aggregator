@@ -54,7 +54,3 @@ Source: [`data/service-usage.json`](data/service-usage.json). Cleaning lives in 
 ```bash
 npm test
 ```
-
-## One thing I’d change
-
-I’d add a short rolling sparkline next to each KPI so the lead sees direction without reading the full table—and persist cleaned rows into a real store so this isn’t a static JSON file forever.

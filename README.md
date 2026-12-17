@@ -49,6 +49,11 @@ Source: [`data/service-usage.json`](data/service-usage.json). Cleaning lives in 
 | Negative `cost_usd` | Clamp to `0` |
 | Missing day for `web-gateway` | Leave the gap; do not invent rows |
 
+For each date and service, `p95_ms` is the arithmetic mean of the reported
+non-null p95 values. Each row has equal weight. If all values are missing,
+the result is `null`. Computing the 95th percentile across all requests
+would require the underlying latencies or a suitable distribution summary.
+
 ## Tests
 
 ```bash

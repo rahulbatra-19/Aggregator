@@ -32,30 +32,37 @@ export function cleanUsageRows(raw: RawUsageRow[]): CleanResult {
     });
   }
 
-  const merged = new Map<string, CleanUsageRow>();
+  const merged = new Map<
+    string,
+    { row: CleanUsageRow; p95Sum: number; p95Count: number }
+  >();
 
   for (const row of fixed) {
     const key = `${row.date}|${row.service}`;
-    const prev = merged.get(key);
+    let group = merged.get(key);
 
-    if (!prev) {
-      merged.set(key, { ...row });
-      continue;
+    if (!group) {
+      group = { row, p95Sum: 0, p95Count: 0 };
+      merged.set(key, group);
+    } else {
+      notes.add(`merged duplicate rows for ${row.date}/${row.service}`);
+      group.row.requests += row.requests;
+      group.row.errors += row.errors;
+      group.row.cost_usd += row.cost_usd;
     }
 
-    notes.add(`merged duplicate rows for ${row.date}/${row.service}`);
-
-    const p95Values = [prev.p95_ms, row.p95_ms].filter((n) => n != null);
-    prev.requests += row.requests;
-    prev.errors += row.errors;
-    prev.cost_usd += row.cost_usd;
-    prev.p95_ms =
-      p95Values.length === 0
-        ? null
-        : p95Values.reduce((sum, n) => sum + n, 0) / p95Values.length;
+    if (row.p95_ms != null) {
+      group.p95Sum += row.p95_ms;
+      group.p95Count++;
+    }
   }
 
-  const rows = [...merged.values()].sort((a, b) => {
+  const rows = Array.from(merged.values(), ({ row, p95Sum, p95Count }) => {
+    row.p95_ms = p95Count === 0 ? null : p95Sum / p95Count;
+    return row;
+  });
+
+  rows.sort((a, b) => {
     if (a.date === b.date) return a.service.localeCompare(b.service);
     return a.date.localeCompare(b.date);
   });

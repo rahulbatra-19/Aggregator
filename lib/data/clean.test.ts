@@ -54,6 +54,28 @@ describe("cleanUsageRows", () => {
     expect(result.quirksApplied.some((q) => q.includes("merged"))).toBe(true);
   });
 
+  it("averages all non-null p95 values regardless of duplicate order", () => {
+    const rows = [null, 100, 200, null, 300].map((p95_ms) => base({ p95_ms }));
+
+    for (const input of [rows, [...rows].reverse()]) {
+      const result = cleanUsageRows(input);
+      expect(result.rows).toHaveLength(1);
+      expect(result.rows[0].p95_ms).toBe(200);
+      expect(result.rows[0].requests).toBe(500);
+    }
+  });
+
+  it("counts zero latency and keeps all-null groups separate", () => {
+    const result = cleanUsageRows([
+      base({ p95_ms: 0 }),
+      base({ service: "search", p95_ms: null }),
+      base({ p95_ms: 100 }),
+      base({ service: "search", p95_ms: null }),
+    ]);
+
+    expect(result.rows.map((row) => row.p95_ms)).toEqual([50, null]);
+  });
+
   it("clamps negative cost_usd to 0", () => {
     const result = cleanUsageRows([
       base({ service: "search", cost_usd: -130.28 }),
